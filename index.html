@@ -171,7 +171,7 @@ header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;borde
       <form class="bar" autocomplete="off" onsubmit="return false"><input id="mvurl" name="td-mv" placeholder="Add a stream just for you: YouTube, Twitch, a video file or any link" autocomplete="off" spellcheck="false"><button id="mvadd" class="pri" type="button">Add</button></form>
       <div class="mvwrap"><div id="mvgrid" class="mvgrid"></div><div id="mvempty" class="empty"><b>Your multiview</b><span>Add streams to watch several at once. Only you see this, and they start muted.</span></div></div>
     </div>
-    <div class="under"><span class="dot"></span><span id="status">Connected</span><div class="grow"></div><button id="pp" class="ghost hide">Pause for everyone</button><button id="mvbtn" class="ghost">Multiview</button><button id="resync" class="ghost hide">Sync me</button><button id="asTab" class="ghost hide">Blank? Share it as a tab</button><button id="stopshare" class="ghost hide">Stop sharing</button></div>
+    <div class="under"><span class="dot"></span><span id="status">Connected</span><div class="grow"></div><button id="pp" class="pri sm hide">Pause for everyone</button><button id="mvbtn" class="ghost">Multiview</button><button id="resync" class="ghost hide">Sync me</button><button id="asTab" class="ghost hide">Blank? Share it as a tab</button><button id="stopshare" class="ghost hide">Stop sharing</button></div>
   </section>
   <aside class="side">
     <div class="blk">
@@ -235,7 +235,7 @@ function pageOn(on){
   pagePaused=!on;$('#pp').textContent=on?'Pause for everyone':'Resume for everyone';
   const f=$('#twp iframe');
   if(on&&!f){$('#empty').classList.add('hide');const x=document.createElement('iframe');x.src=src;x.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';x.allowFullscreen=true;x.referrerPolicy='no-referrer';$('#twp').append(x)}
-  else if(!on){if(f)f.remove();showEmpty('Paused','Press Resume for everyone to pick it back up. Live streams rejoin at the live point.')}
+  else if(!on){if(f)f.remove();showEmpty('Paused for everyone','Press Resume for everyone to pick it back up. Live streams rejoin at the live point.')}
 }
 /* ---------- multiview (personal, only you see it) ---------- */
 let mv=JSON.parse(localStorage.getItem('td-mv')||'[]');
