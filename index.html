@@ -121,7 +121,7 @@ header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:
       <div id="empty" class="empty"><b id="emptyT">Nothing playing yet</b><span id="emptyS"></span></div>
       <div id="tap" class="tap hide"><button class="pri" id="tapbtn">Tap to start</button></div>
     </div>
-    <div class="under"><span class="dot"></span><span id="status">Connected</span><div class="grow"></div><button id="resync" class="ghost hide">Sync me</button><button id="stopshare" class="ghost hide">Stop sharing</button></div>
+    <div class="under"><span class="dot"></span><span id="status">Connected</span><div class="grow"></div><button id="resync" class="ghost hide">Sync me</button><button id="asTab" class="ghost hide">Blank or blocked? Share it as a tab</button><button id="stopshare" class="ghost hide">Stop sharing</button></div>
   </section>
   <aside class="side">
     <div class="sec">Invite link</div>
@@ -182,7 +182,8 @@ async function load(k,s){
   if(k!=='youtube'&&ytReady)yt.pauseVideo();
   if(k!=='video'&&k!=='screen'){vid.pause();vid.removeAttribute('src');vid.srcObject=null;vid.load()}
   $('#ytwrap').classList.toggle('hide',k!=='youtube');
-  $('#twp').classList.toggle('hide',k!=='twitch');
+  $('#twp').classList.toggle('hide',k!=='twitch'&&k!=='page');
+  $('#asTab').classList.toggle('hide',!(isHost&&k==='page'&&canShare));
   {$('#twp').innerHTML='';tw=null;twReady=false}
   vid.classList.toggle('hide',k!=='video'&&k!=='screen');
   $('#empty').classList.add('hide');
@@ -192,6 +193,8 @@ async function load(k,s){
     await loadYT();
     if(!yt){await new Promise(r=>{yt=new YT.Player('ytp',{videoId:s,playerVars:{playsinline:1,rel:0},events:{onReady:()=>{ytReady=true;r()},onStateChange:e=>{if((e.data===1||e.data===2)&&!isQuiet())localAction()}}})})}
     else yt.cueVideoById(s);
+  }else if(k==='page'){
+    const f=document.createElement('iframe');f.src=s;f.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.referrerPolicy='no-referrer';$('#twp').append(f);
   }else if(k==='twitch'){
     const [t,id]=[s[0],s.slice(2)],parent=location.hostname||'localhost';
     if(t==='k'){const f=document.createElement('iframe');f.allowFullscreen=true;f.src='https://clips.twitch.tv/embed?clip='+id+'&parent='+parent;$('#twp').append(f);return}
@@ -219,7 +222,7 @@ let chain=Promise.resolve();
 function apply(s){chain=chain.then(()=>doApply(s)).catch(e=>console.warn(e))}
 async function doApply(s){
   if(s.kind!==kind||s.src!==src)await load(s.kind,s.src);
-  if(!s.kind||s.kind==='screen'||(s.kind==='twitch'&&s.src[0]==='k'))return;
+  if(!s.kind||s.kind==='screen'||s.kind==='page'||(s.kind==='twitch'&&s.src[0]==='k'))return;
   const pos=s.pos+(s.playing?(Date.now()-s.recv)/1000:0);
   quiet();
   if(Math.abs(P.time()-pos)>1.5)P.seek(pos);
@@ -270,7 +273,7 @@ async function hostLoad(raw){
   if(id){await stopShare(true);meta={kind:'youtube',src:id}}
   else if(tid){await stopShare(true);meta={kind:'twitch',src:tid}}
   else if(isMedia(u)){await stopShare(true);meta={kind:'video',src:u}}
-  else{window.open(u,'_blank','noopener');if(canShare)$('#sheet').classList.remove('hide');else toast('This site needs tab sharing, which works on a computer');return}
+  else{await stopShare(true);meta={kind:'page',src:u};lastPage=u}
   apply({...meta,playing:true,pos:0,recv:Date.now()});
   pushState({...meta,playing:true,pos:0});
   sys(myName+' started something new');
@@ -338,6 +341,7 @@ $('#url').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
 $('#share').onclick=shareTab;$('#sheetshare').onclick=shareTab;
 $('#sheetclose').onclick=()=>$('#sheet').classList.add('hide');
 $('#stopshare').onclick=()=>stopShare();
+let lastPage='';$('#asTab').onclick=()=>{window.open(lastPage,'_blank','noopener');$('#sheet').classList.remove('hide')};
 $('#resync').onclick=()=>{send(hostConn,{t:'need'});toast('Syncing with the host')};
 const invUrl=()=>location.origin+location.pathname+'#r='+code;
 $('#invcopy').onclick=()=>{if(navigator.share&&matchMedia('(pointer:coarse)').matches)navigator.share({title:'Join my Tandem room',url:invUrl()}).catch(()=>{});else $('#invite').click()};
