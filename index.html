@@ -124,6 +124,8 @@ header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:
     <div class="under"><span class="dot"></span><span id="status">Connected</span><div class="grow"></div><button id="resync" class="ghost hide">Sync me</button><button id="stopshare" class="ghost hide">Stop sharing</button></div>
   </section>
   <aside class="side">
+    <div class="sec">Invite link</div>
+    <div class="row" style="padding:0 16px 12px"><input id="invlink" readonly><button id="invcopy" class="pri">Share</button></div>
     <div class="sec">In the room</div>
     <div id="people" class="people"></div>
     <div id="msgs" class="msgs"></div>
@@ -324,6 +326,7 @@ function enterRoom(){
   $('#share').classList.toggle('hide',!canShare);
   $('#resync').classList.toggle('hide',isHost);
   history.replaceState(null,'','#r='+code);
+  $('#invlink').value=location.origin+location.pathname+'#r='+code;
 }
 function needName(){myName=$('#name').value.trim();if(!myName){$('#name').focus();$('#err').textContent='Add your name first.';return false}localStorage.setItem('td-name',myName);return true}
 $('#name').value=localStorage.getItem('td-name')||'';
@@ -336,14 +339,16 @@ $('#share').onclick=shareTab;$('#sheetshare').onclick=shareTab;
 $('#sheetclose').onclick=()=>$('#sheet').classList.add('hide');
 $('#stopshare').onclick=()=>stopShare();
 $('#resync').onclick=()=>{send(hostConn,{t:'need'});toast('Syncing with the host')};
-$('#invite').onclick=()=>{const l=location.origin+location.pathname+'#r='+code;navigator.clipboard.writeText(l).then(()=>toast('Invite link copied'),()=>prompt('Copy this link',l))};
+const invUrl=()=>location.origin+location.pathname+'#r='+code;
+$('#invcopy').onclick=()=>{if(navigator.share&&matchMedia('(pointer:coarse)').matches)navigator.share({title:'Join my Tandem room',url:invUrl()}).catch(()=>{});else $('#invite').click()};
+$('#invite').onclick=()=>{const l=invUrl();navigator.clipboard.writeText(l).then(()=>toast('Invite link copied'),()=>prompt('Copy this link',l))};
 $('#chatf').onsubmit=e=>{e.preventDefault();const t=$('#chat').value.trim();if(!t)return;$('#chat').value='';if(isHost){addMsg(myName,t);broadcast({t:'chat',name:myName,text:t})}else send(hostConn,{t:'chat',text:t})};
 window.addEventListener('beforeunload',()=>peer&&peer.destroy());
 // invite link / host reload
 const h=location.hash.match(/r=([a-z0-9]{6})/);
 if(h){
   if(sessionStorage.getItem('td-host')===h[1]&&$('#name').value){myName=$('#name').value;startHost(h[1])}
-  else{$('#joincode').value=h[1];if($('#name').value)$('#join').focus();else $('#name').focus()}
+  else{$('#joincode').value=h[1];if($('#name').value)$('#join').click();else $('#name').focus()}
 }
 </script>
 </body>
