@@ -250,7 +250,10 @@ function sys(t){addMsg(null,t);if(isHost)broadcast({t:'chat',text:t})}
 function startHost(c,tries=0){
   isHost=true;code=c;sessionStorage.setItem('td-host',c);
   peer=new Peer(PFX+c);
-  peer.on('open',()=>{enterRoom();members();load(null);setStatus('You are the host')});
+  let opened=false;
+  peer.on('open',()=>{setStatus('You are the host');if(opened)return;opened=true;enterRoom();members();load(null)});
+  peer.on('disconnected',()=>{setStatus('Reconnecting…');setTimeout(()=>{if(!peer.destroyed)peer.reconnect()},1000)});
+  setInterval(()=>{if(peer.disconnected&&!peer.destroyed)peer.reconnect()},5000);
   peer.on('error',e=>{
     if(e.type==='unavailable-id'){peer.destroy();if(tries<5&&sessionStorage.getItem('td-host')===c)setTimeout(()=>startHost(c,tries+1),2000);else startHost(makeCode())}
     else setStatus('Connection problem: '+e.type);
@@ -297,11 +300,13 @@ async function stopShare(silent){
 }
 
 /* ---------- guest ---------- */
+let joinTries=0;
 function startGuest(c){
   isHost=false;code=c;$('#err').textContent='Joining…';
+  if(peer)peer.destroy();joinTries=0;
   peer=new Peer();
   peer.on('open',()=>connect(0));
-  peer.on('error',e=>{if(e.type==='peer-unavailable'){if(!hostConn)$('#err').textContent='No room with that code. Check it and try again.'}else $('#err').textContent='Connection problem: '+e.type});
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){if(hostConn)return;if(++joinTries<6){$('#err').textContent='Looking for the room…';setTimeout(()=>connect(0),2000)}else $('#err').textContent='No room with that code. Make sure the host still has Tandem open.'}else $('#err').textContent='Connection problem: '+e.type});
   peer.on('call',call=>{call.answer();call.on('stream',st=>{remoteStream=st;if(kind==='screen'){kind=null;apply({kind:'screen',src})}});call.on('close',()=>remoteStream=null)});
 }
 let joined=false;
