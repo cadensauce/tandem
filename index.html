@@ -8,137 +8,179 @@
 <title>Tandem</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="preconnect" href="https://0.peerjs.com">
+<script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
-:root{--bg:#101012;--p1:#18181b;--p2:#1f1f23;--p3:#27272c;--tx:#ececee;--mu:#8e8e95;--fa:#5e5e64;--hl:rgba(255,255,255,.07);--gr:#8fd9b0;--rd:#f0a0a8}
-*{box-sizing:border-box;margin:0}
-html,body{background:var(--bg);color:var(--tx);font:400 14px/1.45 Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+:root{--bg:#101012;--p1:#18181b;--p2:#1f1f23;--p3:#27272c;--tx:#ececee;--mu:#8e8e95;--fa:#5e5e64;--hl:rgba(255,255,255,.07);--hl2:rgba(255,255,255,.14);--gr:#8fd9b0;--rd:#f0a0a8}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--tx);font:400 14px/1.5 Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{display:flex;flex-direction:column}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;border-radius:999px;padding:10px 16px;background:var(--p3);font-weight:600;transition:opacity .15s ease-out,background .15s ease-out}
-button:hover{opacity:.85}
+button{cursor:pointer;border:0;border-radius:999px;padding:0 16px;height:40px;background:var(--p3);font-weight:600;white-space:nowrap;transition:background .15s ease-out,opacity .15s ease-out}
+button:hover{background:#303036}
 button.pri{background:var(--tx);color:var(--bg)}
-button.ghost{background:none;color:var(--mu);padding:8px 12px}
-button:disabled{opacity:.4;cursor:default}
-input{background:var(--p2);border:1px solid var(--hl);border-radius:999px;padding:10px 16px;outline:none;min-width:0;width:100%}
-input:focus{border-color:rgba(255,255,255,.2)}
+button.pri:hover{opacity:.88}
+button.ghost{background:none;color:var(--mu);height:32px;padding:0 12px;font-size:12px}
+button.ghost:hover{background:var(--p2);color:var(--tx)}
+button.sm{height:32px;padding:0 12px;font-size:12px}
+input{height:40px;background:var(--p2);border:1px solid var(--hl);border-radius:999px;padding:0 16px;outline:none;min-width:0;width:100%;transition:border-color .15s ease-out}
+input::placeholder{color:var(--fa)}
+input:focus{border-color:var(--hl2)}
 .hide{display:none!important}
-header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--hl)}
-.logo{font-size:18px;font-weight:700;letter-spacing:-.01em}
-.logo span{color:var(--mu);font-weight:500}
-.chip{display:inline-flex;align-items:center;gap:8px;background:var(--p2);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--mu)}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--gr)}
+#invite{display:none!important}
 .grow{flex:1}
-/* landing */
-.land{display:grid;grid-template-columns:1.2fr 1fr;gap:64px;align-items:center;max-width:1280px;min-height:calc(100vh - 61px);margin:0 auto;padding:48px 48px}
-.land h1{font-size:56px!important}
-.land p.sub{font-size:18px!important;max-width:520px}
-.land h1{font-size:32px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
-.land p.sub{color:var(--mu);font-size:16px;margin:12px 0 32px}
-.card{background:var(--p1);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
-.card h2{font-size:16px;font-weight:600}
-.row{display:flex;gap:8px}
+.row{display:flex;gap:8px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--gr);flex:none}
 .hint{color:var(--fa);font-size:12px}
-.err{color:var(--rd);font-size:12px;min-height:16px}
+.err{color:var(--rd);font-size:12px;min-height:18px}
+.label{font-size:12px;color:var(--mu);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+
+/* header */
+header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;border-bottom:1px solid var(--hl);flex:none}
+.logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;letter-spacing:-.01em;cursor:pointer}
+.mark{width:24px;height:24px;border-radius:8px;background:var(--tx);position:relative}
+.mark::before,.mark::after{content:"";position:absolute;top:7px;width:6px;height:10px;border-radius:2px;background:var(--bg)}
+.mark::before{left:5px}.mark::after{right:5px}
+.chip{display:inline-flex;align-items:center;gap:8px;height:32px;background:var(--p2);border-radius:999px;padding:0 12px;font-size:12px;color:var(--mu);font-weight:500}
+.chip b{color:var(--tx);font-weight:600;letter-spacing:.06em}
+
+/* landing */
+.land{flex:1;display:grid;grid-template-columns:1.15fr 1fr;gap:80px;align-items:center;width:100%;max-width:1200px;margin:0 auto;padding:48px}
+.land h1{font-size:56px;font-weight:700;letter-spacing:-.03em;line-height:1.05}
+.land .sub{color:var(--mu);font-size:18px;margin:16px 0 32px;max-width:500px}
+.feats{list-style:none;max-width:500px}
+.feats li{display:flex;gap:16px;padding:14px 0;border-top:1px solid var(--hl)}
+.feats li b{display:block;font-weight:600}
+.feats li span{color:var(--mu)}
+.feats .n{color:var(--fa);font-weight:600;width:20px;flex:none}
+.panel{background:var(--p1);border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:12px}
+.panel h2{font-size:24px;font-weight:700;letter-spacing:-.01em}
+.or{display:flex;align-items:center;gap:12px;color:var(--fa);font-size:12px;margin:8px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--hl)}
+#joincode{text-transform:uppercase;letter-spacing:.12em}
+#joincode::placeholder{letter-spacing:0;text-transform:none}
+
 /* room */
-.room{display:grid;grid-template-columns:1fr 360px;gap:16px;padding:16px 20px;height:calc(100vh - 61px)}
-.room>section{display:flex;flex-direction:column;min-height:0}
-.bar{display:flex;gap:8px;margin-bottom:12px}
+.room{flex:1;min-height:0;display:grid;grid-template-columns:1fr 340px;gap:16px;padding:16px 24px 20px}
+.room>section{display:flex;flex-direction:column;gap:12px;min-height:0}
+.bar{display:flex;gap:8px}
 .stage{position:relative;flex:1;min-height:0;background:#000;border-radius:20px;overflow:hidden}
-.stage video,.stage #ytwrap,.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mu);text-align:center;padding:24px;background:var(--p1)}
-.empty b{color:var(--tx);font-size:16px;font-weight:600}
+.stage video,.stage #ytwrap,.stage iframe,#twp{position:absolute;inset:0;width:100%;height:100%;border:0}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mu);text-align:center;padding:24px;background:var(--p1)}
+.empty b{color:var(--tx);font-size:18px;font-weight:600}
 .tap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(16,16,18,.7)}
-.under{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--mu);font-size:12px;flex-wrap:wrap}
-.side{background:var(--p1);border-radius:20px;display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden}
-.sec{padding:16px 16px 8px;font-size:12px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.people{padding:0 16px 12px;border-bottom:1px solid var(--hl);display:flex;flex-wrap:wrap;gap:8px}
-.person{background:var(--p2);border-radius:999px;padding:4px 12px;font-size:12px}
-.person.h{background:var(--p3)}
-.msgs{flex:1;overflow-y:auto;padding:8px 16px;display:flex;flex-direction:column;gap:8px}
+.under{display:flex;align-items:center;gap:8px;color:var(--mu);font-size:12px;flex-wrap:wrap;min-height:32px}
+.side{background:var(--p1);border-radius:20px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.blk{padding:16px;border-bottom:1px solid var(--hl);display:flex;flex-direction:column;gap:10px}
+#invlink{height:36px;font-size:12px;color:var(--mu);background:var(--bg)}
+.people{display:flex;flex-direction:column;gap:8px}
+.person{display:flex;align-items:center;gap:10px;font-weight:500}
+.av{width:28px;height:28px;border-radius:50%;background:var(--p3);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--mu);flex:none}
+.person em{font-style:normal;color:var(--fa);font-size:12px;margin-left:auto}
+.chathead{padding:16px 16px 0}
+.msgs{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.msg{word-wrap:break-word}
 .msg b{font-weight:600;margin-right:6px}
 .msg.sys{color:var(--fa);font-size:12px}
 .send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--hl)}
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:9}
-.sheet .card{width:100%;max-width:480px;border-radius:20px 20px 0 0;margin:0;padding:24px;animation:up .2s ease-out}
-.sheet ol{color:var(--mu);padding-left:20px;display:flex;flex-direction:column;gap:6px}
+
+/* sheet + toast */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
+.sheet .panel{width:100%;max-width:460px;animation:up .2s ease-out}
+.sheet ol{color:var(--mu);padding-left:20px;display:flex;flex-direction:column;gap:8px;margin:4px 0 8px}
 .sheet ol b{color:var(--tx)}
-@keyframes up{from{transform:translateY(24px);opacity:0}}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--p3);padding:10px 16px;border-radius:999px;font-size:12px;z-index:10}
+@keyframes up{from{transform:translateY(16px);opacity:0}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--p3);padding:10px 16px;border-radius:999px;font-size:12px;z-index:10;animation:up .2s ease-out}
+
+@media (max-width:960px){
+  .land{grid-template-columns:1fr;gap:40px;padding:40px 24px}
+  .land h1{font-size:40px}
+  .room{grid-template-columns:1fr 300px}
+}
 @media (max-width:720px){
-  header{padding:12px 16px}
-  .land{grid-template-columns:1fr;gap:0;min-height:0;padding:32px 20px}
-  .land h1{font-size:32px!important}
-  .room{grid-template-columns:1fr;padding:12px;height:auto}
-  .stage{flex:none;aspect-ratio:16/9}
-  .stage{border-radius:14px}
-  .side{height:55vh}
+  header{padding:0 16px}
+  .land{padding:32px 16px 48px;gap:32px}
+  .land h1{font-size:32px}
+  .land .sub{font-size:16px}
+  .panel{padding:20px}
+  .room{grid-template-columns:1fr;padding:12px;gap:12px}
+  .stage{flex:none;aspect-ratio:16/9;border-radius:14px}
+  .side{height:60vh}
   .bar{flex-wrap:wrap}
   .bar input{flex-basis:100%}
+  .bar button{flex:1}
+  .sheet{align-items:flex-end;padding:0}
+  .sheet .panel{border-radius:20px 20px 0 0}
 }
 </style>
 </head>
 <body>
 <header>
-  <div class="logo">Tandem</div>
+  <div class="logo" onclick="location.href=location.pathname"><span class="mark"></span>Tandem</div>
   <div class="grow"></div>
-  <div id="roomchip" class="chip hide"><span class="dot"></span><span id="roomcode"></span></div>
-  <button id="invite" class="hide">Copy invite</button>
+  <div id="roomchip" class="chip hide"><span class="dot"></span>Room <b id="roomcode"></b></div>
+  <button id="invite">Copy invite</button>
 </header>
 
 <main id="land" class="land">
-  <div><h1>Watch together, in sync.</h1>
-  <p class="sub">Start a room, paste a link, and everyone sees the same thing at the same moment. Pause for one, pause for all.</p>
-  <p class="hint">YouTube, Twitch, video files, or share any site live.</p></div>
   <div>
-  <div class="card">
-    <h2>Your name</h2>
-    <input id="name" maxlength="24" placeholder="What should people call you?">
+    <h1>Watch together,<br>in sync.</h1>
+    <p class="sub">Start a room, paste a link, and everyone sees the same moment. Pause for one, pause for all.</p>
+    <ul class="feats">
+      <li><span class="n">1</span><div><b>Start a room</b><span>You get a link to send to friends.</span></div></li>
+      <li><span class="n">2</span><div><b>Paste any link</b><span>YouTube, Twitch, video files or any website.</span></div></li>
+      <li><span class="n">3</span><div><b>Watch in sync</b><span>Play, pause and skip happen for everyone.</span></div></li>
+    </ul>
   </div>
-  <div class="card">
-    <h2>Start a room</h2>
-    <button id="host" class="pri">Start a room</button>
-  </div>
-  <div class="card">
-    <h2>Join a room</h2>
-    <div class="row"><input id="joincode" maxlength="6" placeholder="Room code"><button id="join">Join</button></div>
+  <form class="panel" autocomplete="off" onsubmit="return false">
+    <h2>Get started</h2>
+    <span class="label">Your name</span>
+    <input id="name" name="td-display" maxlength="24" placeholder="What should people call you?" autocomplete="off" autocorrect="off" spellcheck="false">
+    <button id="host" class="pri" type="button">Start a room</button>
+    <div class="or">or join one</div>
+    <div class="row"><input id="joincode" name="td-room" maxlength="6" placeholder="Room code" autocomplete="off" autocorrect="off" spellcheck="false"><button id="join" type="button">Join</button></div>
     <div id="err" class="err"></div>
-  </div>
-  <p class="hint">Free, no ads, no sign-up. Rooms are peer to peer and end when the host leaves.</p>
-  </div>
+    <p class="hint">Free, no ads, no sign-up. Rooms end when the host leaves.</p>
+  </form>
 </main>
 
 <main id="room" class="room hide">
   <section>
-    <div id="hostbar" class="bar hide">
-      <input id="url" placeholder="Paste a link: YouTube, Twitch, a video file, or any website">
-      <button id="go" class="pri">Play</button>
-      <button id="share">Share a tab</button>
-    </div>
+    <form id="hostbar" class="bar hide" autocomplete="off" onsubmit="return false">
+      <input id="url" name="td-link" placeholder="Paste a link: YouTube, Twitch, a video file, or any website" autocomplete="off" autocorrect="off" spellcheck="false">
+      <button id="go" class="pri" type="button">Play</button>
+      <button id="share" type="button">Share a tab</button>
+    </form>
     <div class="stage">
       <div id="ytwrap" class="hide"><div id="ytp"></div></div>
-      <div id="twp" class="hide" style="position:absolute;inset:0"></div>
+      <div id="twp" class="hide"></div>
       <video id="vid" class="hide" playsinline controls></video>
       <div id="empty" class="empty"><b id="emptyT">Nothing playing yet</b><span id="emptyS"></span></div>
       <div id="tap" class="tap hide"><button class="pri" id="tapbtn">Tap to start</button></div>
     </div>
-    <div class="under"><span class="dot"></span><span id="status">Connected</span><div class="grow"></div><button id="resync" class="ghost hide">Sync me</button><button id="asTab" class="ghost hide">Blank or blocked? Share it as a tab</button><button id="stopshare" class="ghost hide">Stop sharing</button></div>
+    <div class="under"><span class="dot"></span><span id="status">Connected</span><div class="grow"></div><button id="resync" class="ghost hide">Sync me</button><button id="asTab" class="ghost hide">Blank? Share it as a tab</button><button id="stopshare" class="ghost hide">Stop sharing</button></div>
   </section>
   <aside class="side">
-    <div class="sec">Invite link</div>
-    <div class="row" style="padding:0 16px 12px"><input id="invlink" readonly><button id="invcopy" class="pri">Share</button></div>
-    <div class="sec">In the room</div>
-    <div id="people" class="people"></div>
+    <div class="blk">
+      <span class="label">Invite friends</span>
+      <div class="row"><input id="invlink" readonly autocomplete="off"><button id="invcopy" class="pri sm">Copy</button></div>
+    </div>
+    <div class="blk">
+      <span class="label">In the room</span>
+      <div id="people" class="people"></div>
+    </div>
+    <div class="chathead"><span class="label">Chat</span></div>
     <div id="msgs" class="msgs"></div>
-    <form id="chatf" class="send"><input id="chat" maxlength="300" placeholder="Say something" autocomplete="off"><button>Send</button></form>
+    <form id="chatf" class="send" autocomplete="off"><input id="chat" name="td-chat" maxlength="300" placeholder="Say something" autocomplete="off"><button>Send</button></form>
   </aside>
 </main>
 
-<div id="sheet" class="sheet hide"><div class="card">
-  <h2>Share this site with the room</h2>
-  <p class="hint" style="font-size:14px;color:var(--mu)">This site can't be shown inside another page, so you'll share it live, like a screen share.</p>
+<div id="sheet" class="sheet hide"><div class="panel">
+  <h2>Share it as a tab</h2>
+  <p style="color:var(--mu)">Some sites block being shown inside other pages. Share it live instead:</p>
   <ol>
-    <li>We opened it in a new tab. Sign in and get the video ready there.</li>
-    <li>Come back here and press <b>Share a tab</b>.</li>
+    <li>We opened it in a new tab. Get the video ready there.</li>
+    <li>Come back and press <b>Share a tab</b>.</li>
     <li>Pick that tab and turn on <b>Share tab audio</b>.</li>
   </ol>
   <div class="row"><button class="pri grow" id="sheetshare">Share a tab</button><button id="sheetclose">Later</button></div>
@@ -242,7 +284,7 @@ function localAction(){
   if(isHost)pushState({...meta,...s});else send(hostConn,{t:'ctl',s});
 }
 function members(){const l=[{name:myName,host:true},...[...guests.values()].map(g=>({name:g.name}))];renderPeople(l);broadcast({t:'members',l})}
-function renderPeople(l){$('#people').innerHTML='';l.forEach(p=>{const d=document.createElement('span');d.className='person'+(p.host?' h':'');d.textContent=p.name+(p.host?' · host':'');$('#people').append(d)})}
+function renderPeople(l){const w=$('#people');w.innerHTML='';l.forEach(p=>{const d=document.createElement('div');d.className='person';const a=document.createElement('span');a.className='av';a.textContent=(p.name||'?')[0].toUpperCase();d.append(a,p.name);if(p.host){const e=document.createElement('em');e.textContent='Host';d.append(e)}w.append(d)})}
 function addMsg(name,text){const d=document.createElement('div');d.className='msg'+(name?'':' sys');if(name){const b=document.createElement('b');b.textContent=name;d.append(b)}d.append(text);$('#msgs').append(d);$('#msgs').scrollTop=1e9}
 function sys(t){addMsg(null,t);if(isHost)broadcast({t:'chat',text:t})}
 
@@ -329,7 +371,7 @@ function connect(attempt){
 function enterRoom(){
   $('#land').classList.add('hide');$('#room').classList.remove('hide');
   $('#roomchip').classList.remove('hide');$('#invite').classList.remove('hide');
-  $('#roomcode').textContent='Room '+code.toUpperCase();
+  $('#roomcode').textContent=code.toUpperCase();
   $('#hostbar').classList.toggle('hide',!isHost);
   $('#share').classList.toggle('hide',!canShare);
   $('#resync').classList.toggle('hide',isHost);
