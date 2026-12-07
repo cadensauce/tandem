@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101012">
 <meta name="version" content="1.0">
-<title>Watchline</title>
+<title>Tandem</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -29,7 +29,9 @@ header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:
 .dot{width:8px;height:8px;border-radius:50%;background:var(--gr)}
 .grow{flex:1}
 /* landing */
-.land{max-width:440px;margin:0 auto;padding:48px 20px}
+.land{display:grid;grid-template-columns:1.2fr 1fr;gap:64px;align-items:center;max-width:1280px;min-height:calc(100vh - 61px);margin:0 auto;padding:48px 48px}
+.land h1{font-size:56px!important}
+.land p.sub{font-size:18px!important;max-width:520px}
 .land h1{font-size:32px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
 .land p.sub{color:var(--mu);font-size:16px;margin:12px 0 32px}
 .card{background:var(--p1);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
@@ -38,15 +40,16 @@ header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:
 .hint{color:var(--fa);font-size:12px}
 .err{color:var(--rd);font-size:12px;min-height:16px}
 /* room */
-.room{display:grid;grid-template-columns:1fr 340px;gap:16px;padding:16px 20px;max-width:1500px;margin:0 auto}
+.room{display:grid;grid-template-columns:1fr 360px;gap:16px;padding:16px 20px;height:calc(100vh - 61px)}
+.room>section{display:flex;flex-direction:column;min-height:0}
 .bar{display:flex;gap:8px;margin-bottom:12px}
-.stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:20px;overflow:hidden}
+.stage{position:relative;flex:1;min-height:0;background:#000;border-radius:20px;overflow:hidden}
 .stage video,.stage #ytwrap,.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mu);text-align:center;padding:24px;background:var(--p1)}
 .empty b{color:var(--tx);font-size:16px;font-weight:600}
 .tap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(16,16,18,.7)}
 .under{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--mu);font-size:12px;flex-wrap:wrap}
-.side{background:var(--p1);border-radius:20px;display:flex;flex-direction:column;height:calc(100vh - 100px);min-height:420px;overflow:hidden}
+.side{background:var(--p1);border-radius:20px;display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden}
 .sec{padding:16px 16px 8px;font-size:12px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .people{padding:0 16px 12px;border-bottom:1px solid var(--hl);display:flex;flex-wrap:wrap;gap:8px}
 .person{background:var(--p2);border-radius:999px;padding:4px 12px;font-size:12px}
@@ -63,7 +66,10 @@ header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--p3);padding:10px 16px;border-radius:999px;font-size:12px;z-index:10}
 @media (max-width:720px){
   header{padding:12px 16px}
-  .room{grid-template-columns:1fr;padding:12px}
+  .land{grid-template-columns:1fr;gap:0;min-height:0;padding:32px 20px}
+  .land h1{font-size:32px!important}
+  .room{grid-template-columns:1fr;padding:12px;height:auto}
+  .stage{flex:none;aspect-ratio:16/9}
   .stage{border-radius:14px}
   .side{height:55vh}
   .bar{flex-wrap:wrap}
@@ -73,15 +79,17 @@ header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:
 </head>
 <body>
 <header>
-  <div class="logo">Watchline</div>
+  <div class="logo">Tandem</div>
   <div class="grow"></div>
   <div id="roomchip" class="chip hide"><span class="dot"></span><span id="roomcode"></span></div>
   <button id="invite" class="hide">Copy invite</button>
 </header>
 
 <main id="land" class="land">
-  <h1>Watch together, in sync.</h1>
+  <div><h1>Watch together, in sync.</h1>
   <p class="sub">Start a room, paste a link, and everyone sees the same thing at the same moment. Pause for one, pause for all.</p>
+  <p class="hint">YouTube, Twitch, video files, or share any site live.</p></div>
+  <div>
   <div class="card">
     <h2>Your name</h2>
     <input id="name" maxlength="24" placeholder="What should people call you?">
@@ -96,6 +104,7 @@ header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:
     <div id="err" class="err"></div>
   </div>
   <p class="hint">Free, no ads, no sign-up. Rooms are peer to peer and end when the host leaves.</p>
+  </div>
 </main>
 
 <main id="room" class="room hide">
@@ -135,7 +144,7 @@ header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:
 
 <script>
 const $=s=>document.querySelector(s);
-const PFX='watchline-v1-';
+const PFX='tandem-v1-';
 const canShare=!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia);
 let peer,isHost=false,hostConn=null,code='',myName='';
 const guests=new Map(); // peerId -> {conn,name}
@@ -234,11 +243,11 @@ function sys(t){addMsg(null,t);if(isHost)broadcast({t:'chat',text:t})}
 
 /* ---------- host ---------- */
 function startHost(c,tries=0){
-  isHost=true;code=c;sessionStorage.setItem('wl-host',c);
+  isHost=true;code=c;sessionStorage.setItem('td-host',c);
   peer=new Peer(PFX+c);
   peer.on('open',()=>{enterRoom();members();load(null);setStatus('You are the host')});
   peer.on('error',e=>{
-    if(e.type==='unavailable-id'){peer.destroy();if(tries<5&&sessionStorage.getItem('wl-host')===c)setTimeout(()=>startHost(c,tries+1),2000);else startHost(makeCode())}
+    if(e.type==='unavailable-id'){peer.destroy();if(tries<5&&sessionStorage.getItem('td-host')===c)setTimeout(()=>startHost(c,tries+1),2000);else startHost(makeCode())}
     else setStatus('Connection problem: '+e.type);
   });
   peer.on('connection',conn=>{
@@ -316,8 +325,8 @@ function enterRoom(){
   $('#resync').classList.toggle('hide',isHost);
   history.replaceState(null,'','#r='+code);
 }
-function needName(){myName=$('#name').value.trim();if(!myName){$('#name').focus();$('#err').textContent='Add your name first.';return false}localStorage.setItem('wl-name',myName);return true}
-$('#name').value=localStorage.getItem('wl-name')||'';
+function needName(){myName=$('#name').value.trim();if(!myName){$('#name').focus();$('#err').textContent='Add your name first.';return false}localStorage.setItem('td-name',myName);return true}
+$('#name').value=localStorage.getItem('td-name')||'';
 $('#host').onclick=()=>{if(needName())startHost(makeCode())};
 $('#join').onclick=()=>{const c=$('#joincode').value.trim().toLowerCase();if(!needName())return;if(!/^[a-z0-9]{6}$/.test(c)){$('#err').textContent='Room codes are 6 letters and numbers.';return}startGuest(c)};
 $('#joincode').onkeydown=e=>{if(e.key==='Enter')$('#join').click()};
@@ -333,7 +342,7 @@ window.addEventListener('beforeunload',()=>peer&&peer.destroy());
 // invite link / host reload
 const h=location.hash.match(/r=([a-z0-9]{6})/);
 if(h){
-  if(sessionStorage.getItem('wl-host')===h[1]&&$('#name').value){myName=$('#name').value;startHost(h[1])}
+  if(sessionStorage.getItem('td-host')===h[1]&&$('#name').value){myName=$('#name').value;startHost(h[1])}
   else{$('#joincode').value=h[1];if($('#name').value)$('#join').focus();else $('#name').focus()}
 }
 </script>
