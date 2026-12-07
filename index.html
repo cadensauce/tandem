@@ -70,6 +70,14 @@ header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;borde
 .empty b{color:var(--tx);font-size:18px;font-weight:600}
 .tap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(16,16,18,.7)}
 .under{display:flex;align-items:center;gap:8px;color:var(--mu);font-size:12px;flex-wrap:wrap;min-height:32px}
+.mv{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.mvwrap{position:relative;flex:1;min-height:0;border-radius:20px;overflow:hidden;background:var(--p1)}
+.mvgrid{position:absolute;inset:0;display:grid;gap:4px;grid-auto-rows:1fr;background:var(--bg)}
+.tile{position:relative;background:#000;min-height:0}
+.tile iframe,.tile video{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tile .tx{position:absolute;top:8px;right:8px;width:28px;height:28px;padding:0;font-size:16px;line-height:1;background:rgba(16,16,18,.75);opacity:0;transition:opacity .15s ease-out}
+.tile:hover .tx{opacity:1}
+@media (hover:none){.tile .tx{opacity:1}}
 .side{background:var(--p1);border-radius:20px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .blk{padding:16px;border-bottom:1px solid var(--hl);display:flex;flex-direction:column;gap:10px}
 #invlink{height:36px;font-size:12px;color:var(--mu);background:var(--bg)}
@@ -106,6 +114,7 @@ header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;borde
   .room{grid-template-columns:1fr;padding:12px;gap:12px}
   .stage{flex:none;aspect-ratio:16/9;border-radius:14px}
   .side{height:60vh}
+  .mvwrap{flex:none;height:70vh}
   .bar{flex-wrap:wrap}
   .bar input{flex-basis:100%}
   .bar button{flex:1}
@@ -158,7 +167,11 @@ header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;borde
       <div id="empty" class="empty"><b id="emptyT">Nothing playing yet</b><span id="emptyS"></span></div>
       <div id="tap" class="tap hide"><button class="pri" id="tapbtn">Tap to start</button></div>
     </div>
-    <div class="under"><span class="dot"></span><span id="status">Connected</span><div class="grow"></div><button id="resync" class="ghost hide">Sync me</button><button id="asTab" class="ghost hide">Blank? Share it as a tab</button><button id="stopshare" class="ghost hide">Stop sharing</button></div>
+    <div id="mv" class="mv hide">
+      <form class="bar" autocomplete="off" onsubmit="return false"><input id="mvurl" name="td-mv" placeholder="Add a stream just for you: YouTube, Twitch, a video file or any link" autocomplete="off" spellcheck="false"><button id="mvadd" class="pri" type="button">Add</button></form>
+      <div class="mvwrap"><div id="mvgrid" class="mvgrid"></div><div id="mvempty" class="empty"><b>Your multiview</b><span>Add streams to watch several at once. Only you see this, and they start muted.</span></div></div>
+    </div>
+    <div class="under"><span class="dot"></span><span id="status">Connected</span><div class="grow"></div><button id="pp" class="ghost hide">Pause for everyone</button><button id="mvbtn" class="ghost">Multiview</button><button id="resync" class="ghost hide">Sync me</button><button id="asTab" class="ghost hide">Blank? Share it as a tab</button><button id="stopshare" class="ghost hide">Stop sharing</button></div>
   </section>
   <aside class="side">
     <div class="blk">
@@ -217,6 +230,43 @@ const P={
 function loadTW(){return twApi||=new Promise(r=>{const s=document.createElement('script');s.src='https://player.twitch.tv/js/embed/v1.js';s.onload=r;document.head.append(s)})}
 function loadYT(){return ytApi||=new Promise(r=>{window.onYouTubeIframeAPIReady=r;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s)})}
 function showEmpty(t,s){$('#empty').classList.remove('hide');$('#emptyT').textContent=t;$('#emptyS').textContent=s||''}
+let pagePaused=false;
+function pageOn(on){
+  pagePaused=!on;$('#pp').textContent=on?'Pause for everyone':'Resume for everyone';
+  const f=$('#twp iframe');
+  if(on&&!f){$('#empty').classList.add('hide');const x=document.createElement('iframe');x.src=src;x.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';x.allowFullscreen=true;x.referrerPolicy='no-referrer';$('#twp').append(x)}
+  else if(!on){if(f)f.remove();showEmpty('Paused','Press Resume for everyone to pick it back up. Live streams rejoin at the live point.')}
+}
+/* ---------- multiview (personal, only you see it) ---------- */
+let mv=JSON.parse(localStorage.getItem('td-mv')||'[]');
+function embedFor(u){
+  const H=location.hostname||'localhost',y=ytId(u),t=/twitch\.tv/i.test(u)&&twId(u);
+  if(y)return{f:'https://www.youtube.com/embed/'+y+'?autoplay=1&mute=1&playsinline=1'};
+  if(t){const id=t.slice(2);return{f:t[0]==='k'?'https://clips.twitch.tv/embed?clip='+id+'&parent='+H:'https://player.twitch.tv/?'+(t[0]==='v'?'video=':'channel=')+id+'&parent='+H+'&muted=true'}}
+  if(isMedia(u))return{v:u};
+  return{f:u};
+}
+function renderMV(){
+  localStorage.setItem('td-mv',JSON.stringify(mv));
+  const g=$('#mvgrid');g.innerHTML='';
+  g.style.gridTemplateColumns='repeat('+(mv.length<=1?1:mv.length<=4?2:3)+',1fr)';
+  $('#mvempty').classList.toggle('hide',mv.length>0);
+  mv.forEach((u,i)=>{
+    const tile=document.createElement('div');tile.className='tile';
+    const e=embedFor(u);let el;
+    if(e.v){el=document.createElement('video');el.src=e.v;el.controls=true;el.autoplay=true;el.muted=true;el.playsInline=true}
+    else{el=document.createElement('iframe');el.src=e.f;el.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';el.allowFullscreen=true;el.referrerPolicy='no-referrer'}
+    const x=document.createElement('button');x.className='tx';x.textContent='×';x.title='Remove';x.onclick=()=>{mv.splice(i,1);renderMV()};
+    tile.append(el,x);g.append(tile);
+  });
+}
+function mvAdd(){let u=$('#mvurl').value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;if(mv.length>=9)return toast('Up to 9 streams at once');mv.push(u);$('#mvurl').value='';renderMV()}
+function toggleMV(on){
+  $('#mv').classList.toggle('hide',!on);$('.stage').classList.toggle('hide',on);
+  $('#mvbtn').textContent=on?'Back to the room':'Multiview';
+  if(on){renderMV();if(kind==='youtube'&&ytReady)yt.mute();if(tw)tw.setMuted(true);vid.muted=true}
+  else{$('#mvgrid').innerHTML='';if(kind==='youtube'&&ytReady)yt.unMute();if(tw)tw.setMuted(false);vid.muted=isHost&&kind==='screen'}
+}
 async function load(k,s){
   kind=k;src=s;quiet();
   $('#tap').classList.add('hide');
@@ -225,6 +275,7 @@ async function load(k,s){
   if(k!=='video'&&k!=='screen'){vid.pause();vid.removeAttribute('src');vid.srcObject=null;vid.load()}
   $('#ytwrap').classList.toggle('hide',k!=='youtube');
   $('#twp').classList.toggle('hide',k!=='twitch'&&k!=='page');
+  $('#pp').classList.toggle('hide',k!=='page');
   $('#asTab').classList.toggle('hide',!(isHost&&k==='page'&&canShare));
   {$('#twp').innerHTML='';tw=null;twReady=false}
   vid.classList.toggle('hide',k!=='video'&&k!=='screen');
@@ -236,7 +287,7 @@ async function load(k,s){
     if(!yt){await new Promise(r=>{yt=new YT.Player('ytp',{videoId:s,playerVars:{playsinline:1,rel:0},events:{onReady:()=>{ytReady=true;r()},onStateChange:e=>{if((e.data===1||e.data===2)&&!isQuiet())localAction()}}})})}
     else yt.cueVideoById(s);
   }else if(k==='page'){
-    const f=document.createElement('iframe');f.src=s;f.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.referrerPolicy='no-referrer';$('#twp').append(f);
+    pageOn(true);
   }else if(k==='twitch'){
     const [t,id]=[s[0],s.slice(2)],parent=location.hostname||'localhost';
     if(t==='k'){const f=document.createElement('iframe');f.allowFullscreen=true;f.src='https://clips.twitch.tv/embed?clip='+id+'&parent='+parent;$('#twp').append(f);return}
@@ -264,7 +315,8 @@ let chain=Promise.resolve();
 function apply(s){chain=chain.then(()=>doApply(s)).catch(e=>console.warn(e))}
 async function doApply(s){
   if(s.kind!==kind||s.src!==src)await load(s.kind,s.src);
-  if(!s.kind||s.kind==='screen'||s.kind==='page'||(s.kind==='twitch'&&s.src[0]==='k'))return;
+  if(s.kind==='page'){pageOn(s.playing!==false);return}
+  if(!s.kind||s.kind==='screen'||(s.kind==='twitch'&&s.src[0]==='k'))return;
   const pos=s.pos+(s.playing?(Date.now()-s.recv)/1000:0);
   quiet();
   if(Math.abs(P.time()-pos)>1.5)P.seek(pos);
@@ -275,7 +327,7 @@ async function doApply(s){
 $('#tapbtn').onclick=()=>{$('#tap').classList.add('hide');vid.play()};
 
 /* ---------- sync protocol ---------- */
-function snapshot(){const media=meta.kind==='youtube'||meta.kind==='video'||(meta.kind==='twitch'&&meta.src[0]!=='k');return{kind:meta.kind,src:meta.src,playing:media?P.playing():false,pos:media?P.time():0}}
+function snapshot(){if(meta.kind==='page')return{kind:'page',src:meta.src,playing:!pagePaused,pos:0};const media=meta.kind==='youtube'||meta.kind==='video'||(meta.kind==='twitch'&&meta.src[0]!=='k');return{kind:meta.kind,src:meta.src,playing:media?P.playing():false,pos:media?P.time():0}}
 function send(c,m){try{c&&c.open&&c.send(m)}catch(e){}}
 function broadcast(m){guests.forEach(g=>send(g.conn,m))}
 function pushState(s){broadcast({t:'state',s:s||snapshot()})}
@@ -388,6 +440,8 @@ $('#url').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
 $('#share').onclick=shareTab;$('#sheetshare').onclick=shareTab;
 $('#sheetclose').onclick=()=>$('#sheet').classList.add('hide');
 $('#stopshare').onclick=()=>stopShare();
+$('#mvbtn').onclick=()=>toggleMV($('#mv').classList.contains('hide'));$('#mvadd').onclick=mvAdd;$('#mvurl').onkeydown=e=>{if(e.key==='Enter')mvAdd()};
+$('#pp').onclick=()=>{const s={playing:pagePaused,pos:0};if(isHost){pageOn(s.playing);pushState({...meta,...s})}else send(hostConn,{t:'ctl',s})};
 let lastPage='';$('#asTab').onclick=()=>{window.open(lastPage,'_blank','noopener');$('#sheet').classList.remove('hide')};
 $('#resync').onclick=()=>{send(hostConn,{t:'need'});toast('Syncing with the host')};
 const invUrl=()=>location.origin+location.pathname+'#r='+code;
