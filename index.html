@@ -101,12 +101,13 @@ header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:
 <main id="room" class="room hide">
   <section>
     <div id="hostbar" class="bar hide">
-      <input id="url" placeholder="Paste a link: YouTube, a video file, or any website">
+      <input id="url" placeholder="Paste a link: YouTube, Twitch, a video file, or any website">
       <button id="go" class="pri">Play</button>
       <button id="share">Share a tab</button>
     </div>
     <div class="stage">
       <div id="ytwrap" class="hide"><div id="ytp"></div></div>
+      <div id="twp" class="hide" style="position:absolute;inset:0"></div>
       <video id="vid" class="hide" playsinline controls></video>
       <div id="empty" class="empty"><b id="emptyT">Nothing playing yet</b><span id="emptyS"></span></div>
       <div id="tap" class="tap hide"><button class="pri" id="tapbtn">Tap to start</button></div>
@@ -145,19 +146,22 @@ let meta={kind:null,src:null}; // what's loaded (host source of truth)
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2200)}
 function makeCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<6;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
 function ytId(u){const m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/);return m&&m[1]}
+function twId(u){let m=u.match(/twitch\.tv\/videos\/(\d+)/);if(m)return'v:'+m[1];m=u.match(/clips\.twitch\.tv\/([\w-]+)|twitch\.tv\/\w+\/clip\/([\w-]+)/);if(m)return'k:'+(m[1]||m[2]);m=u.match(/twitch\.tv\/(\w{3,25})\/?(\?|$)/);return m&&!/^(directory|videos|settings|downloads)$/.test(m[1])?'c:'+m[1]:null}
 function isMedia(u){return /\.(mp4|webm|ogg|ogv|mov|m4v|m3u8|mp3|m4a|wav)(\?|#|$)/i.test(u)}
 function setStatus(t){$('#status').textContent=t}
 
 /* ---------- player ---------- */
 const vid=$('#vid');let yt=null,ytReady=false,ytApi=null,hls=null,kind=null,src=null;
 let quietUntil=0;const quiet=()=>quietUntil=Date.now()+800,isQuiet=()=>Date.now()<quietUntil;
+let tw=null,twReady=false,twApi=null;
 const P={
-  time(){return kind==='youtube'?(ytReady?yt.getCurrentTime():0):vid.currentTime||0},
-  playing(){if(kind==='youtube'){if(!ytReady)return false;const s=yt.getPlayerState();return s===1||s===3}return !vid.paused},
-  play(){if(kind==='youtube')yt.playVideo();else{const p=vid.play();p&&p.catch(()=>$('#tap').classList.remove('hide'))}},
-  pause(){kind==='youtube'?yt.pauseVideo():vid.pause()},
-  seek(t){kind==='youtube'?yt.seekTo(t,true):(vid.currentTime=t)}
+  time(){if(kind==='twitch')return twReady?tw.getCurrentTime():0;return kind==='youtube'?(ytReady?yt.getCurrentTime():0):vid.currentTime||0},
+  playing(){if(kind==='twitch')return twReady&&!tw.isPaused();if(kind==='youtube'){if(!ytReady)return false;const s=yt.getPlayerState();return s===1||s===3}return !vid.paused},
+  play(){if(kind==='twitch')tw.play();else if(kind==='youtube')yt.playVideo();else{const p=vid.play();p&&p.catch(()=>$('#tap').classList.remove('hide'))}},
+  pause(){kind==='twitch'?tw.pause():kind==='youtube'?yt.pauseVideo():vid.pause()},
+  seek(t){if(kind==='twitch'){if(src[0]==='v')tw.seek(t)}else kind==='youtube'?yt.seekTo(t,true):(vid.currentTime=t)}
 };
+function loadTW(){return twApi||=new Promise(r=>{const s=document.createElement('script');s.src='https://player.twitch.tv/js/embed/v1.js';s.onload=r;document.head.append(s)})}
 function loadYT(){return ytApi||=new Promise(r=>{window.onYouTubeIframeAPIReady=r;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s)})}
 function showEmpty(t,s){$('#empty').classList.remove('hide');$('#emptyT').textContent=t;$('#emptyS').textContent=s||''}
 async function load(k,s){
@@ -167,6 +171,8 @@ async function load(k,s){
   if(k!=='youtube'&&ytReady)yt.pauseVideo();
   if(k!=='video'&&k!=='screen'){vid.pause();vid.removeAttribute('src');vid.srcObject=null;vid.load()}
   $('#ytwrap').classList.toggle('hide',k!=='youtube');
+  $('#twp').classList.toggle('hide',k!=='twitch');
+  {$('#twp').innerHTML='';tw=null;twReady=false}
   vid.classList.toggle('hide',k!=='video'&&k!=='screen');
   $('#empty').classList.add('hide');
   $('#stopshare').classList.toggle('hide',!(isHost&&k==='screen'));
@@ -175,6 +181,16 @@ async function load(k,s){
     await loadYT();
     if(!yt){await new Promise(r=>{yt=new YT.Player('ytp',{videoId:s,playerVars:{playsinline:1,rel:0},events:{onReady:()=>{ytReady=true;r()},onStateChange:e=>{if((e.data===1||e.data===2)&&!isQuiet())localAction()}}})})}
     else yt.cueVideoById(s);
+  }else if(k==='twitch'){
+    const [t,id]=[s[0],s.slice(2)],parent=location.hostname||'localhost';
+    if(t==='k'){const f=document.createElement('iframe');f.allowFullscreen=true;f.src='https://clips.twitch.tv/embed?clip='+id+'&parent='+parent;$('#twp').append(f);return}
+    await loadTW();
+    await new Promise(r=>{
+      tw=new Twitch.Player('twp',{width:'100%',height:'100%',parent:[parent],autoplay:false,...(t==='v'?{video:id}:{channel:id})});
+      tw.addEventListener(Twitch.Player.READY,()=>{twReady=true;r()});
+      [Twitch.Player.PLAY,Twitch.Player.PAUSE,Twitch.Player.SEEK].forEach(ev=>tw.addEventListener(ev,()=>{if(!isQuiet())localAction()}));
+    });
+    $('#twp iframe')&&($('#twp iframe').style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0');
   }else if(k==='video'){
     vid.srcObject=null;vid.muted=false;vid.controls=true;
     if(/\.m3u8/i.test(s)&&!vid.canPlayType('application/vnd.apple.mpegurl')){
@@ -192,7 +208,7 @@ let chain=Promise.resolve();
 function apply(s){chain=chain.then(()=>doApply(s)).catch(e=>console.warn(e))}
 async function doApply(s){
   if(s.kind!==kind||s.src!==src)await load(s.kind,s.src);
-  if(!s.kind||s.kind==='screen')return;
+  if(!s.kind||s.kind==='screen'||(s.kind==='twitch'&&s.src[0]==='k'))return;
   const pos=s.pos+(s.playing?(Date.now()-s.recv)/1000:0);
   quiet();
   if(Math.abs(P.time()-pos)>1.5)P.seek(pos);
@@ -203,7 +219,7 @@ async function doApply(s){
 $('#tapbtn').onclick=()=>{$('#tap').classList.add('hide');vid.play()};
 
 /* ---------- sync protocol ---------- */
-function snapshot(){const media=meta.kind==='youtube'||meta.kind==='video';return{kind:meta.kind,src:meta.src,playing:media?P.playing():false,pos:media?P.time():0}}
+function snapshot(){const media=meta.kind==='youtube'||meta.kind==='video'||(meta.kind==='twitch'&&meta.src[0]!=='k');return{kind:meta.kind,src:meta.src,playing:media?P.playing():false,pos:media?P.time():0}}
 function send(c,m){try{c&&c.open&&c.send(m)}catch(e){}}
 function broadcast(m){guests.forEach(g=>send(g.conn,m))}
 function pushState(s){broadcast({t:'state',s:s||snapshot()})}
@@ -234,12 +250,14 @@ function startHost(c,tries=0){
     });
     conn.on('close',()=>{const g=guests.get(conn.peer);if(g){guests.delete(conn.peer);members();sys(g.name+' left')}});
   });
-  setInterval(()=>{if(meta.kind==='youtube'||meta.kind==='video')pushState()},2000);
+  setInterval(()=>{if(meta.kind&&meta.kind!=='screen')pushState()},2000);
 }
 async function hostLoad(raw){
   let u=raw.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;
   const id=ytId(u);
+  const tid=/twitch\.tv/i.test(u)&&twId(u);
   if(id){await stopShare(true);meta={kind:'youtube',src:id}}
+  else if(tid){await stopShare(true);meta={kind:'twitch',src:tid}}
   else if(isMedia(u)){await stopShare(true);meta={kind:'video',src:u}}
   else{window.open(u,'_blank','noopener');if(canShare)$('#sheet').classList.remove('hide');else toast('This site needs tab sharing, which works on a computer');return}
   apply({...meta,playing:true,pos:0,recv:Date.now()});
