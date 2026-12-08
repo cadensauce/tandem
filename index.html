@@ -27,13 +27,14 @@ input{height:40px;background:var(--p2);border:1px solid var(--hl);border-radius:
 input::placeholder{color:var(--fa)}
 input:focus{border-color:var(--hl2)}
 .hide{display:none!important}
-#invite{display:none!important}
+#roomchip{cursor:pointer}
 .grow{flex:1}
 .row{display:flex;gap:8px;align-items:center}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--gr);flex:none}
 .hint{color:var(--fa);font-size:12px}
 .err{color:var(--rd);font-size:12px;min-height:18px}
-.label{font-size:12px;color:var(--mu);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.label{font-size:12px;color:var(--mu);font-weight:500}
+.label i{font-style:normal;color:var(--fa);margin-left:4px}
 
 /* header */
 header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;border-bottom:1px solid var(--hl);flex:none}
@@ -45,20 +46,21 @@ header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;borde
 .chip b{color:var(--tx);font-weight:600;letter-spacing:.06em}
 
 /* landing */
-.land{flex:1;display:grid;grid-template-columns:1.15fr 1fr;gap:80px;align-items:center;width:100%;max-width:1200px;margin:0 auto;padding:48px}
-.land h1{font-size:56px;font-weight:700;letter-spacing:-.03em;line-height:1.05}
-.land .sub{color:var(--mu);font-size:18px;margin:16px 0 32px;max-width:500px}
-.feats{list-style:none;max-width:500px}
-.feats li{display:flex;gap:16px;padding:14px 0;border-top:1px solid var(--hl)}
-.feats li b{display:block;font-weight:600}
-.feats li span{color:var(--mu)}
-.feats .n{color:var(--fa);font-weight:600;width:20px;flex:none}
-.panel{background:var(--p1);border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:12px}
-.panel h2{font-size:24px;font-weight:700;letter-spacing:-.01em}
-.or{display:flex;align-items:center;gap:12px;color:var(--fa);font-size:12px;margin:8px 0}
-.or::before,.or::after{content:"";flex:1;height:1px;background:var(--hl)}
+.land{flex:1;display:flex;flex-direction:column;width:100%;max-width:1100px;margin:0 auto;padding:0 32px}
+.start{margin:14vh 0 48px;max-width:640px}
+.land h1{font-size:48px;font-weight:700;letter-spacing:-.025em;line-height:1.08}
+.land .sub{color:var(--mu);font-size:18px;margin:12px 0 40px}
+.field{display:flex;flex-direction:column;gap:8px;max-width:320px;margin-bottom:16px}
+.field span{font-size:12px;color:var(--mu);font-weight:500}
+.go{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.go .or{color:var(--fa);font-size:12px}
+.joinrow{display:flex;gap:8px;width:240px}
 #joincode{text-transform:uppercase;letter-spacing:.12em}
 #joincode::placeholder{letter-spacing:0;text-transform:none}
+.works{color:var(--fa);font-size:12px;margin-top:24px;max-width:460px}
+.foot{margin-top:auto;padding:20px 0 24px;border-top:1px solid var(--hl);color:var(--fa);font-size:12px;display:flex;flex-direction:column;gap:4px}
+.panel{background:var(--p1);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px}
+.panel h2{font-size:18px;font-weight:600}
 
 /* room */
 .room{flex:1;min-height:0;display:grid;grid-template-columns:1fr 340px;gap:16px;padding:16px 24px 20px}
@@ -89,7 +91,7 @@ header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;borde
 .chathead{padding:16px 16px 0}
 .msgs{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
 .msg{word-wrap:break-word}
-.msg b{font-weight:600;margin-right:6px}
+.msg b{font-weight:600;margin-right:8px;color:var(--mu)}
 .msg.sys{color:var(--fa);font-size:12px}
 .send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--hl)}
 
@@ -102,15 +104,18 @@ header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;borde
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--p3);padding:10px 16px;border-radius:999px;font-size:12px;z-index:10;animation:up .2s ease-out}
 
 @media (max-width:960px){
-  .land{grid-template-columns:1fr;gap:40px;padding:40px 24px}
-  .land h1{font-size:40px}
   .room{grid-template-columns:1fr 300px}
 }
 @media (max-width:720px){
   header{padding:0 16px}
-  .land{padding:32px 16px 48px;gap:32px}
+  .land{padding:0 16px}
+  .start{margin:40px 0 32px}
   .land h1{font-size:32px}
-  .land .sub{font-size:16px}
+  .land .sub{font-size:16px;margin-bottom:32px}
+  .field{max-width:none}
+  .go{flex-direction:column;align-items:stretch;gap:12px}
+  .go .or{text-align:center}
+  .joinrow{width:auto}
   .panel{padding:20px}
   .room{grid-template-columns:1fr;padding:12px;gap:12px}
   .stage{flex:none;aspect-ratio:16/9;border-radius:14px}
@@ -130,30 +135,25 @@ header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;borde
   <div class="grow"></div>
   <button id="mvnav" class="ghost">Multiview</button>
   <div id="roomchip" class="chip hide"><span class="dot"></span>Room <b id="roomcode"></b></div>
-  <button id="invite">Copy invite</button>
 </header>
 
 <main id="land" class="land">
-  <div>
-    <h1>Watch together,<br>in sync.</h1>
-    <p class="sub">Start a room, paste a link, and everyone sees the same moment. Pause for one, pause for all.</p>
-    <ul class="feats">
-      <li><span class="n">1</span><div><b>Start a room</b><span>You get a link to send to friends.</span></div></li>
-      <li><span class="n">2</span><div><b>Paste any link</b><span>YouTube, Twitch, video files or any website.</span></div></li>
-      <li><span class="n">3</span><div><b>Watch in sync</b><span>Play, pause and skip happen for everyone.</span></div></li>
-    </ul>
-  </div>
-  <form class="panel" autocomplete="off" onsubmit="return false">
-    <h2>Get started</h2>
-    <span class="label">Your name</span>
-    <input id="name" name="td-display" maxlength="24" placeholder="What should people call you?" autocomplete="off" autocorrect="off" spellcheck="false">
-    <button id="host" class="pri" type="button">Start a room</button>
-    <div class="or">or join one</div>
-    <div class="row"><input id="joincode" name="td-room" maxlength="6" placeholder="Room code" autocomplete="off" autocorrect="off" spellcheck="false"><button id="join" type="button">Join</button></div>
+  <form class="start" autocomplete="off" onsubmit="return false">
+    <h1>Watch stuff with your friends.</h1>
+    <p class="sub">Same video, same second. Someone pauses, it pauses for everyone.</p>
+    <label class="field"><span>Your name</span><input id="name" name="td-display" maxlength="24" placeholder="e.g. Sam" autocomplete="off" autocorrect="off" spellcheck="false"></label>
+    <div class="go">
+      <button id="host" class="pri" type="button">Start a room</button>
+      <span class="or">or</span>
+      <div class="joinrow"><input id="joincode" name="td-room" maxlength="6" placeholder="Room code" autocomplete="off" autocorrect="off" spellcheck="false"><button id="join" type="button">Join</button></div>
+    </div>
     <div id="err" class="err"></div>
-    <p class="hint">Free and no sign-up. Tandem has no ads of its own. Rooms end when the host leaves.</p>
-    <p class="hint">Seeing ads on YouTube or Twitch? Those come from them, not Tandem. YouTube Premium, Twitch Turbo, or an ad-blocker extension in your own browser can cut them out.</p>
+    <p class="works">Works with YouTube, Twitch, video links and pretty much any site. Sites that won't load inside Tandem can be shared as a tab.</p>
   </form>
+  <footer class="foot">
+    <p>Free, no account. Rooms end when the host closes the tab.</p>
+    <p>Seeing ads on YouTube or Twitch? Those come from them, not Tandem. YouTube Premium, Twitch Turbo, or an ad-blocker extension in your own browser will cut them out.</p>
+  </footer>
 </main>
 
 <main id="room" class="room hide">
@@ -170,20 +170,20 @@ header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;borde
       <div id="empty" class="empty"><b id="emptyT">Nothing playing yet</b><span id="emptyS"></span></div>
       <div id="tap" class="tap hide"><button class="pri" id="tapbtn">Tap to start</button></div>
     </div>
-    <div class="under"><span class="dot"></span><span id="status">Connected</span><div class="grow"></div><button id="pp" class="pri sm hide">Pause for everyone</button><button id="resync" class="ghost hide">Sync me</button><button id="asTab" class="ghost hide">Blank? Share it as a tab</button><button id="stopshare" class="ghost hide">Stop sharing</button></div>
+    <div class="under"><span class="dot"></span><span id="status">Connecting…</span><div class="grow"></div><button id="pp" class="pri sm hide">Pause for everyone</button><button id="resync" class="ghost hide">Sync me</button><button id="asTab" class="ghost hide">Blank? Share it as a tab</button><button id="stopshare" class="ghost hide">Stop sharing</button></div>
   </section>
   <aside class="side">
     <div class="blk">
-      <span class="label">Invite friends</span>
+      <span class="label">Invite people</span>
       <div class="row"><input id="invlink" readonly autocomplete="off"><button id="invcopy" class="pri sm">Copy</button></div>
     </div>
     <div class="blk">
-      <span class="label">In the room</span>
+      <span class="label">Here now<i id="count"></i></span>
       <div id="people" class="people"></div>
     </div>
     <div class="chathead"><span class="label">Chat</span></div>
     <div id="msgs" class="msgs"></div>
-    <form id="chatf" class="send" autocomplete="off"><input id="chat" name="td-chat" maxlength="300" placeholder="Say something" autocomplete="off"><button>Send</button></form>
+    <form id="chatf" class="send" autocomplete="off"><input id="chat" name="td-chat" maxlength="300" placeholder="Message" autocomplete="off"><button>Send</button></form>
   </aside>
 </main>
 
@@ -224,7 +224,7 @@ function setStatus(t){$('#status').textContent=t}
 
 /* ---------- player ---------- */
 const vid=$('#vid');let yt=null,ytReady=false,ytApi=null,hls=null,kind=null,src=null;
-let quietUntil=0;const quiet=()=>quietUntil=Date.now()+800,isQuiet=()=>Date.now()<quietUntil;
+let quietUntil=0;const quiet=()=>quietUntil=Date.now()+1500,isQuiet=()=>Date.now()<quietUntil;
 let tw=null,twReady=false,twApi=null;
 const P={
   time(){if(kind==='twitch')return twReady?tw.getCurrentTime():0;return kind==='youtube'?(ytReady?yt.getCurrentTime():0):vid.currentTime||0},
@@ -287,7 +287,7 @@ async function load(k,s){
   vid.classList.toggle('hide',k!=='video'&&k!=='screen');
   $('#empty').classList.add('hide');
   $('#stopshare').classList.toggle('hide',!(isHost&&k==='screen'));
-  if(!k){showEmpty('Nothing playing yet',isHost?'Paste a link above to start.':'Waiting for the host to pick something.');return}
+  if(!k){showEmpty('Nothing on yet',isHost?'Paste a link up top and hit Play.':'Hang tight, the host is picking something.');return}
   if(k==='youtube'){
     await loadYT();
     if(!yt){await new Promise(r=>{yt=new YT.Player('ytp',{videoId:s,playerVars:{playsinline:1,rel:0},events:{onReady:()=>{ytReady=true;r()},onStateChange:e=>{if((e.data===1||e.data===2)&&!isQuiet())localAction()}}})})}
@@ -342,7 +342,7 @@ function localAction(){
   if(isHost)pushState({...meta,...s});else send(hostConn,{t:'ctl',s});
 }
 function members(){const l=[{name:myName,host:true},...[...guests.values()].map(g=>({name:g.name}))];renderPeople(l);broadcast({t:'members',l})}
-function renderPeople(l){const w=$('#people');w.innerHTML='';l.forEach(p=>{const d=document.createElement('div');d.className='person';const a=document.createElement('span');a.className='av';a.textContent=(p.name||'?')[0].toUpperCase();d.append(a,p.name);if(p.host){const e=document.createElement('em');e.textContent='Host';d.append(e)}w.append(d)})}
+function renderPeople(l){const w=$('#people');w.innerHTML='';$('#count').textContent=l.length;l.forEach(p=>{const d=document.createElement('div');d.className='person';const a=document.createElement('span');a.className='av';a.textContent=(p.name||'?')[0].toUpperCase();d.append(a,p.name);if(p.host){const e=document.createElement('em');e.textContent='Host';d.append(e)}w.append(d)})}
 function addMsg(name,text){const d=document.createElement('div');d.className='msg'+(name?'':' sys');if(name){const b=document.createElement('b');b.textContent=name;d.append(b)}d.append(text);$('#msgs').append(d);$('#msgs').scrollTop=1e9}
 function sys(t){addMsg(null,t);if(isHost)broadcast({t:'chat',text:t})}
 
@@ -405,30 +405,38 @@ function startGuest(c){
   isHost=false;code=c;$('#err').textContent='Joining…';
   if(peer)peer.destroy();joinTries=0;
   peer=new Peer();
-  peer.on('open',()=>connect(0));
-  peer.on('error',e=>{if(e.type==='peer-unavailable'){if(hostConn)return;if(++joinTries<6){$('#err').textContent='Looking for the room…';setTimeout(()=>connect(0),2000)}else $('#err').textContent='No room with that code. Make sure the host still has Tandem open.'}else $('#err').textContent='Connection problem: '+e.type});
+  peer.on('open',()=>connect());
+  peer.on('error',e=>{
+    if(e.type!=='peer-unavailable'){$('#err').textContent='Connection problem ('+e.type+'). Try again.';return}
+    if(hostConn)return;
+    if(joined)return retry();
+    if(++joinTries<6){$('#err').textContent='Looking for the room…';setTimeout(connect,2000)}
+    else $('#err').textContent='No room with that code. Make sure the host still has Tandem open.';
+  });
   peer.on('call',call=>{call.answer();call.on('stream',st=>{remoteStream=st;if(kind==='screen'){kind=null;apply({kind:'screen',src})}});call.on('close',()=>remoteStream=null)});
 }
-let joined=false;
-function connect(attempt){
+let joined=false,lost=0,ended=false;
+function retry(){
+  if(ended)return;
+  if(++lost>8){ended=true;setStatus('The room has ended');apply({kind:null});chain=chain.then(()=>showEmpty('The room has ended','The host left. Head back to the home page to start your own.'));return}
+  setStatus('Lost the host, reconnecting…');setTimeout(connect,2500);
+}
+function connect(){
+  if(ended)return;
   const conn=peer.connect(PFX+code,{reliable:true});
-  conn.on('open',()=>{hostConn=conn;send(conn,{t:'hello',name:myName});if(!joined){joined=true;enterRoom();load(null)}setStatus('Connected to the host')});
+  conn.on('open',()=>{hostConn=conn;lost=0;send(conn,{t:'hello',name:myName});if(!joined){joined=true;enterRoom();apply({kind:null,src:null})}setStatus('Connected to the host')});
   conn.on('data',m=>{
     if(m.t==='state'){m.s.recv=Date.now();apply(m.s)}
     else if(m.t==='members')renderPeople(m.l);
     else if(m.t==='chat')addMsg(m.name||null,m.text);
   });
-  conn.on('close',()=>{
-    if(!joined)return;hostConn=null;setStatus('Lost the host, reconnecting…');
-    if(attempt<8)setTimeout(()=>connect(attempt+1),2500);
-    else{setStatus('The room has ended');load(null);showEmpty('The room has ended','The host left. Start your own room from the home page.')}
-  });
+  conn.on('close',()=>{if(!joined||hostConn!==conn)return;hostConn=null;retry()});
 }
 
 /* ---------- UI ---------- */
 function enterRoom(){
   $('#land').classList.add('hide');$('#multi').classList.add('hide');$('#mvnav').classList.add('hide');$('#room').classList.remove('hide');
-  $('#roomchip').classList.remove('hide');$('#invite').classList.remove('hide');
+  $('#roomchip').classList.remove('hide');
   $('#roomcode').textContent=code.toUpperCase();
   $('#hostbar').classList.toggle('hide',!isHost);
   $('#share').classList.toggle('hide',!canShare);
@@ -451,8 +459,9 @@ $('#pp').onclick=()=>{const s={playing:pagePaused,pos:0};if(isHost){pageOn(s.pla
 let lastPage='';$('#asTab').onclick=()=>{window.open(lastPage,'_blank','noopener');$('#sheet').classList.remove('hide')};
 $('#resync').onclick=()=>{send(hostConn,{t:'need'});toast('Syncing with the host')};
 const invUrl=()=>location.origin+location.pathname+'#r='+code;
-$('#invcopy').onclick=()=>{if(navigator.share&&matchMedia('(pointer:coarse)').matches)navigator.share({title:'Join my Tandem room',url:invUrl()}).catch(()=>{});else $('#invite').click()};
-$('#invite').onclick=()=>{const l=invUrl();navigator.clipboard.writeText(l).then(()=>toast('Invite link copied'),()=>prompt('Copy this link',l))};
+function copyInvite(){const l=invUrl();navigator.clipboard.writeText(l).then(()=>toast('Invite link copied'),()=>prompt('Copy this link',l))}
+$('#invcopy').onclick=()=>{if(navigator.share&&matchMedia('(pointer:coarse)').matches)navigator.share({title:'Join my Tandem room',url:invUrl()}).catch(()=>{});else copyInvite()};
+$('#roomchip').onclick=copyInvite;$('#roomchip').title='Copy invite link';$('#invlink').onfocus=e=>e.target.select();
 $('#chatf').onsubmit=e=>{e.preventDefault();const t=$('#chat').value.trim();if(!t)return;$('#chat').value='';if(isHost){addMsg(myName,t);broadcast({t:'chat',name:myName,text:t})}else send(hostConn,{t:'chat',text:t})};
 window.addEventListener('beforeunload',()=>peer&&peer.destroy());
 // invite link / host reload
