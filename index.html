@@ -408,23 +408,24 @@ function startGuest(c){
   peer.on('open',()=>connect());
   peer.on('error',e=>{
     if(e.type!=='peer-unavailable'){$('#err').textContent='Connection problem ('+e.type+'). Try again.';return}
-    if(hostConn)return;
-    if(joined)return retry();
-    if(++joinTries<6){$('#err').textContent='Looking for the room…';setTimeout(connect,2000)}
-    else $('#err').textContent='No room with that code. Make sure the host still has Tandem open.';
+    if(!hostConn&&failAttempt)failAttempt();
   });
   peer.on('call',call=>{call.answer();call.on('stream',st=>{remoteStream=st;if(kind==='screen'){kind=null;apply({kind:'screen',src})}});call.on('close',()=>remoteStream=null)});
 }
 let joined=false,lost=0,ended=false;
 function retry(){
   if(ended)return;
-  if(++lost>8){ended=true;setStatus('The room has ended');apply({kind:null});chain=chain.then(()=>showEmpty('The room has ended','The host left. Head back to the home page to start your own.'));return}
-  setStatus('Lost the host, reconnecting…');setTimeout(connect,2500);
+  if(++lost>4){ended=true;setStatus('The room has ended');apply({kind:null});chain=chain.then(()=>showEmpty('The room has ended','The host left. Head back to the home page to start your own.'));return}
+  setStatus('Lost the host, reconnecting…');setTimeout(connect,1500);
 }
+let failAttempt=null;
 function connect(){
   if(ended)return;
   const conn=peer.connect(PFX+code,{reliable:true});
-  conn.on('open',()=>{hostConn=conn;lost=0;send(conn,{t:'hello',name:myName});if(!joined){joined=true;enterRoom();apply({kind:null,src:null})}setStatus('Connected to the host')});
+  let done=false;
+  const fail=()=>{if(done)return;done=true;clearTimeout(tm);try{conn.close()}catch(e){}if(joined)retry();else if(++joinTries<6){$('#err').textContent='Looking for the room…';setTimeout(connect,2000)}else $('#err').textContent='No room with that code. Make sure the host still has Tandem open.'};
+  const tm=setTimeout(fail,6000);failAttempt=fail;
+  conn.on('open',()=>{done=true;clearTimeout(tm);hostConn=conn;lost=0;send(conn,{t:'hello',name:myName});if(!joined){joined=true;enterRoom();apply({kind:null,src:null})}setStatus('Connected to the host')});
   conn.on('data',m=>{
     if(m.t==='state'){m.s.recv=Date.now();apply(m.s)}
     else if(m.t==='members')renderPeople(m.l);
