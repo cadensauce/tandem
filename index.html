@@ -72,14 +72,21 @@ header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;borde
 .empty b{color:var(--tx);font-size:18px;font-weight:600}
 .tap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(16,16,18,.7)}
 .under{display:flex;align-items:center;gap:8px;color:var(--mu);font-size:12px;flex-wrap:wrap;min-height:32px}
-.multi{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 24px 20px}
-.mv{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
-.mvwrap{position:relative;flex:1;min-height:0;border-radius:20px;overflow:hidden;background:var(--p1)}
-.mvgrid{position:absolute;inset:0;display:grid;gap:4px;grid-auto-rows:1fr;background:var(--bg)}
-.tile{position:relative;background:#000;min-height:0}
+.multi{flex:1;min-height:0;display:flex;flex-direction:column}
+.mvbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--hl);flex:none}
+.mvbar input{height:36px;max-width:360px}
+.mvbar button{height:36px}
+.mvbody{flex:1;min-height:0;display:flex}
+.mvwrap{position:relative;flex:1;min-width:0;background:#000}
+.mvgrid{position:absolute;inset:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center}
+.tile{position:relative;background:#000}
 .tile iframe,.tile video{position:absolute;inset:0;width:100%;height:100%;border:0}
-.tile .tx{position:absolute;top:8px;right:8px;width:28px;height:28px;padding:0;font-size:16px;line-height:1;background:rgba(16,16,18,.75);opacity:0;transition:opacity .15s ease-out}
+.tile .tx{position:absolute;top:8px;right:8px;width:28px;height:28px;padding:0;font-size:16px;line-height:1;background:rgba(16,16,18,.8);opacity:0;transition:opacity .15s ease-out;z-index:2}
 .tile:hover .tx{opacity:1}
+.mvchat{width:340px;flex:none;display:flex;flex-direction:column;border-left:1px solid var(--hl);background:var(--p1)}
+.mvchat select{margin:8px;height:36px;background:var(--p2);color:var(--tx);border:1px solid var(--hl);border-radius:999px;padding:0 12px;font:inherit}
+.mvchat iframe{flex:1;border:0;width:100%}
+.mvchat .none{padding:16px;color:var(--fa);font-size:12px}
 @media (hover:none){.tile .tx{opacity:1}}
 .side{background:var(--p1);border-radius:20px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .blk{padding:16px;border-bottom:1px solid var(--hl);display:flex;flex-direction:column;gap:10px}
@@ -120,7 +127,11 @@ header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;borde
   .room{grid-template-columns:1fr;padding:12px;gap:12px}
   .stage{flex:none;aspect-ratio:16/9;border-radius:14px}
   .side{height:60vh}
-  .mvwrap{flex:none;height:70vh}
+  .mvbody{flex-direction:column}
+  .mvwrap{flex:1;min-height:50vh}
+  .mvchat{width:auto;height:45vh;border-left:0;border-top:1px solid var(--hl)}
+  .mvbar{flex-wrap:wrap}
+  .mvbar input{max-width:none;flex-basis:100%}
   .bar{flex-wrap:wrap}
   .bar input{flex-basis:100%}
   .bar button{flex:1}
@@ -188,9 +199,16 @@ header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;borde
 </main>
 
 <main id="multi" class="multi hide">
-  <div class="mv">
-    <form class="bar" autocomplete="off" onsubmit="return false"><input id="mvurl" name="td-mv" placeholder="Add a stream: YouTube, Twitch, a video file or any link" autocomplete="off" spellcheck="false"><button id="mvadd" class="pri" type="button">Add</button></form>
-    <div class="mvwrap"><div id="mvgrid" class="mvgrid"></div><div id="mvempty" class="empty"><b>Multiview</b><span>Watch up to 9 streams at once. They start muted, so unmute the one you want to hear.</span></div></div>
+  <form class="mvbar" autocomplete="off" onsubmit="return false">
+    <input id="mvurl" name="td-mv" placeholder="Twitch name or YouTube link" autocomplete="off" spellcheck="false">
+    <button id="mvadd" class="pri" type="button">Add</button>
+    <div class="grow"></div>
+    <button id="mvchatbtn" class="ghost" type="button">Chat</button>
+    <button id="mvlink" class="ghost" type="button">Copy link</button>
+  </form>
+  <div class="mvbody">
+    <div class="mvwrap"><div id="mvgrid" class="mvgrid"></div><div id="mvempty" class="empty"><b>Multiview</b><span>Type a Twitch name like <i>jynxzi</i>, or paste a YouTube link. Add as many as you want.<br>Tip: tandem's link works too, like <i>…/tandem/#multiview/jynxzi/drdonutttttt</i></span></div></div>
+    <div id="mvchat" class="mvchat hide"><select id="mvchatsel"></select><div id="mvchatbox" style="flex:1;display:flex"></div></div>
   </div>
 </main>
 
@@ -244,34 +262,87 @@ function pageOn(on){
   if(on&&!f){$('#empty').classList.add('hide');const x=document.createElement('iframe');x.src=withAuto(src);x.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';x.allowFullscreen=true;x.referrerPolicy='no-referrer';$('#twp').append(x)}
   else if(!on){if(f)f.remove();showEmpty('Paused for everyone','Press Resume for everyone to pick it back up. Live streams rejoin at the live point.')}
 }
-/* ---------- multiview (personal, only you see it) ---------- */
-let mv=JSON.parse(localStorage.getItem('td-mv')||'[]');
-function embedFor(u){
-  const H=location.hostname||'localhost',y=ytId(u),t=/twitch\.tv/i.test(u)&&twId(u);
-  if(y)return{f:'https://www.youtube.com/embed/'+y+'?autoplay=1&mute=1&playsinline=1'};
-  if(t){const id=t.slice(2);return{f:t[0]==='k'?'https://clips.twitch.tv/embed?clip='+id+'&parent='+H:'https://player.twitch.tv/?'+(t[0]==='v'?'video=':'channel=')+id+'&parent='+H+'&muted=true'}}
-  if(isMedia(u))return{v:u};
-  return{f:u};
+/* ---------- multiview (multitwitch-style, only you see it) ---------- */
+const H=location.hostname||'localhost';
+let mv=[];
+function mvParse(raw){
+  let u=raw.trim();if(!u)return null;
+  if(/^[\w]{3,25}$/.test(u))return u.toLowerCase();               // bare Twitch name
+  if(/^yt:[\w-]{11}$/.test(u))return u;
+  if(!/^https?:\/\//i.test(u))u='https://'+u;
+  const y=ytId(u);if(y)return'yt:'+y;
+  if(/twitch\.tv/i.test(u)){const t=twId(u);if(t)return t[0]==='c'?t.slice(2).toLowerCase():t[0]==='v'?'tv:'+t.slice(2):'tk:'+t.slice(2)}
+  return u;
+}
+function mvEmbed(it,first){
+  const m=first?'false':'true';
+  if(it.startsWith('yt:'))return{f:'https://www.youtube.com/embed/'+it.slice(3)+'?autoplay=1&playsinline=1&mute='+(first?0:1)};
+  if(it.startsWith('tv:'))return{f:'https://player.twitch.tv/?video='+it.slice(3)+'&parent='+H+'&muted='+m};
+  if(it.startsWith('tk:'))return{f:'https://clips.twitch.tv/embed?clip='+it.slice(3)+'&parent='+H};
+  if(/^https?:/i.test(it))return isMedia(it)?{v:it}:{f:it};
+  return{f:'https://player.twitch.tv/?channel='+it+'&parent='+H+'&muted='+m};
+}
+function mvLabel(it){return it.startsWith('yt:')?'YouTube '+it.slice(3):it.startsWith('tv:')?'Twitch video':/^https?:/i.test(it)?new URL(it).hostname:it}
+const tiles=new Map();
+function mvSave(){
+  localStorage.setItem('td-mv',JSON.stringify(mv));
+  if(!$('#multi').classList.contains('hide'))history.replaceState(null,'','#multiview'+(mv.length?'/'+mv.map(encodeURIComponent).join('/'):''));
 }
 function renderMV(){
-  localStorage.setItem('td-mv',JSON.stringify(mv));
-  const g=$('#mvgrid');g.innerHTML='';
-  g.style.gridTemplateColumns='repeat('+(mv.length<=1?1:mv.length<=4?2:3)+',1fr)';
+  mvSave();
+  const g=$('#mvgrid');
   $('#mvempty').classList.toggle('hide',mv.length>0);
-  mv.forEach((u,i)=>{
-    const tile=document.createElement('div');tile.className='tile';
-    const e=embedFor(u);let el;
-    if(e.v){el=document.createElement('video');el.src=e.v;el.controls=true;el.autoplay=true;el.muted=true;el.playsInline=true}
-    else{el=document.createElement('iframe');el.src=e.f;el.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';el.allowFullscreen=true;el.referrerPolicy='no-referrer'}
-    const x=document.createElement('button');x.className='tx';x.textContent='×';x.title='Remove';x.onclick=()=>{mv.splice(i,1);renderMV()};
-    tile.append(el,x);g.append(tile);
+  for(const [k,t] of tiles)if(!mv.includes(k)){t.remove();tiles.delete(k)}
+  mv.forEach((it,i)=>{
+    let tile=tiles.get(it);
+    if(!tile){
+      tile=document.createElement('div');tile.className='tile';
+      const e=mvEmbed(it,tiles.size===0);let el;
+      if(e.v){el=document.createElement('video');el.src=e.v;el.controls=true;el.autoplay=true;el.muted=tiles.size>0;el.playsInline=true}
+      else{el=document.createElement('iframe');el.src=e.f;el.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';el.allowFullscreen=true}
+      const x=document.createElement('button');x.className='tx';x.textContent='×';x.title='Remove';x.onclick=()=>{mv=mv.filter(v=>v!==it);renderMV()};
+      tile.append(el,x);tiles.set(it,tile);
+    }
+    g.append(tile); // keeps order without reloading
   });
+  mvLayout();mvChatOptions();
 }
-function mvAdd(){let u=$('#mvurl').value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;if(mv.length>=9)return toast('Up to 9 streams at once');mv.push(u);$('#mvurl').value='';renderMV()}
+function mvLayout(){
+  const g=$('#mvgrid'),W=g.clientWidth,Hh=g.clientHeight,n=mv.length;if(!n||!W)return;
+  let best=0;
+  for(let c=1;c<=n;c++){const r=Math.ceil(n/c),w=Math.min(W/c,(Hh/r)*16/9);if(w>best)best=w}
+  best=Math.floor(best);
+  tiles.forEach(t=>{t.style.width=best+'px';t.style.height=Math.floor(best*9/16)+'px'});
+}
+new ResizeObserver(mvLayout).observe($('#mvgrid'));
+function mvChatOptions(){
+  const s=$('#mvchatsel'),cur=s.value;s.innerHTML='';
+  mv.filter(it=>!/^(tv:|tk:|https?:)/i.test(it)).forEach(it=>{const o=document.createElement('option');o.value=it;o.textContent=mvLabel(it)+' chat';s.append(o)});
+  if([...s.options].some(o=>o.value===cur))s.value=cur;
+  mvShowChat();
+}
+function mvShowChat(){
+  const box=$('#mvchatbox'),it=$('#mvchatsel').value;box.innerHTML='';
+  if($('#mvchat').classList.contains('hide'))return;
+  if(!it){box.innerHTML='<p class="none">Add a Twitch channel or a YouTube live stream to see its chat.</p>';return}
+  const f=document.createElement('iframe');
+  f.src=it.startsWith('yt:')?'https://www.youtube.com/live_chat?v='+it.slice(3)+'&embed_domain='+H:'https://www.twitch.tv/embed/'+it+'/chat?parent='+H+'&darkpopout';
+  box.append(f);
+}
+function mvAdd(){
+  const raw=$('#mvurl').value;if(!raw.trim())return;
+  const added=raw.split(/[\s,]+/).map(mvParse).filter(Boolean).filter(it=>!mv.includes(it));
+  if(!added.length)return toast('Already added');
+  mv.push(...added);$('#mvurl').value='';renderMV();
+}
 function toggleMV(on){
   $('#multi').classList.toggle('hide',!on);$('#land').classList.toggle('hide',on);
   $('#mvnav').textContent=on?'Watch party':'Multiview';
-  if(on){renderMV();history.replaceState(null,'','#multiview')}else{$('#mvgrid').innerHTML='';history.replaceState(null,'',location.pathname)}
+  if(on){
+    const parts=location.hash.split('/').slice(1).map(decodeURIComponent).map(mvParse).filter(Boolean);
+    mv=parts.length?[...new Set(parts)]:JSON.parse(localStorage.getItem('td-mv')||'[]');
+    renderMV();
+  }else{tiles.forEach(t=>t.remove());tiles.clear();history.replaceState(null,'',location.pathname)}
 }
 async function load(k,s){
   kind=k;src=s;quiet();
@@ -466,7 +537,9 @@ $('#roomchip').onclick=copyInvite;$('#roomchip').title='Copy invite link';$('#in
 $('#chatf').onsubmit=e=>{e.preventDefault();const t=$('#chat').value.trim();if(!t)return;$('#chat').value='';if(isHost){addMsg(myName,t);broadcast({t:'chat',name:myName,text:t})}else send(hostConn,{t:'chat',text:t})};
 window.addEventListener('beforeunload',()=>peer&&peer.destroy());
 // invite link / host reload
-if(location.hash==='#multiview')toggleMV(true);
+if(location.hash.startsWith('#multiview'))toggleMV(true);
+$('#mvchatbtn').onclick=()=>{$('#mvchat').classList.toggle('hide');mvShowChat();requestAnimationFrame(mvLayout)};$('#mvchatsel').onchange=mvShowChat;
+$('#mvlink').onclick=()=>{const l=location.origin+location.pathname+'#multiview/'+mv.map(encodeURIComponent).join('/');navigator.clipboard.writeText(l).then(()=>toast('Link copied'),()=>prompt('Copy this link',l))};
 const h=location.hash.match(/r=([a-z0-9]{6})/);
 if(h){
   if(sessionStorage.getItem('td-host')===h[1]&&$('#name').value){myName=$('#name').value;startHost(h[1])}
