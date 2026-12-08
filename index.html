@@ -284,9 +284,10 @@ function mvEmbed(it,first){
 }
 function mvLabel(it){return it.startsWith('yt:')?'YouTube '+it.slice(3):it.startsWith('tv:')?'Twitch video':/^https?:/i.test(it)?new URL(it).hostname:it}
 const tiles=new Map();
+const mvEnc=it=>/^https?:/i.test(it)?encodeURIComponent(it):it;
 function mvSave(){
   localStorage.setItem('td-mv',JSON.stringify(mv));
-  if(!$('#multi').classList.contains('hide'))history.replaceState(null,'','#multiview'+(mv.length?'/'+mv.map(encodeURIComponent).join('/'):''));
+  if(!$('#multi').classList.contains('hide'))history.replaceState(null,'','#multiview'+(mv.length?'/'+mv.map(mvEnc).join('/'):''));
 }
 function renderMV(){
   mvSave();
@@ -539,7 +540,7 @@ window.addEventListener('beforeunload',()=>peer&&peer.destroy());
 // invite link / host reload
 if(location.hash.startsWith('#multiview'))toggleMV(true);
 $('#mvchatbtn').onclick=()=>{$('#mvchat').classList.toggle('hide');mvShowChat();requestAnimationFrame(mvLayout)};$('#mvchatsel').onchange=mvShowChat;
-$('#mvlink').onclick=()=>{const l=location.origin+location.pathname+'#multiview/'+mv.map(encodeURIComponent).join('/');navigator.clipboard.writeText(l).then(()=>toast('Link copied'),()=>prompt('Copy this link',l))};
+$('#mvlink').onclick=()=>{const l=location.origin+location.pathname+'#multiview/'+mv.map(mvEnc).join('/');navigator.clipboard.writeText(l).then(()=>toast('Link copied'),()=>prompt('Copy this link',l))};
 const h=location.hash.match(/r=([a-z0-9]{6})/);
 if(h){
   if(sessionStorage.getItem('td-host')===h[1]&&$('#name').value){myName=$('#name').value;startHost(h[1])}
